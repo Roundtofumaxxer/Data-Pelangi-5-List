@@ -1,0 +1,76 @@
+{
+  "clients": [
+    {
+      "id": 1777313242514,
+      "name": "Customer nomor 1",
+      "checklist": [],
+      "notes": ""
+    },
+    {
+      "id": 1777313513034,
+      "name": "New Client",
+      "checklist": [
+        {
+          "text": "Surat Keterangan Kerja",
+          "done": false
+        },
+        {
+          "text": "Slip Gaji 3 Bulan",
+          "done": false
+        },
+        {
+          "text": "Rekening Koran 3 Bulan",
+          "done": false
+        },
+        {
+          "text": "KTP",
+          "done": false
+        },
+        {
+          "text": "NPWP",
+          "done": false
+        },
+        {
+          "text": "Surat Nikah",
+          "done": false
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": 1777313519786,
+      "name": "New Client",
+      "checklist": [
+        {
+          "text": "Surat Keterangan Kerja",
+          "done": false
+        },
+        {
+          "text": "Slip Gaji 3 Bulan",
+          "done": false
+        },
+        {
+          "text": "Rekening Koran 3 Bulan",
+          "done": false
+        },
+        {
+          "text": "KTP",
+          "done": false
+        },
+        {
+          "text": "NPWP",
+          "done": false
+        },
+        {
+          "text": "KK",
+          "done": false
+        },
+        {
+          "text": "Surat Nikah",
+          "done": false
+        }
+      ],
+      "notes": ""
+    }
+  ]
+}

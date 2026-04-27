@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+.back-btn {
+    background: #444;
+}
+body {
+    margin: 0;
+    font-family: Arial;
+    background: #111;
+    color: white;
+    padding: 20px;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.actions {
+    display: flex;
+    gap: 10px;
+}
+
+button {
+    border: none;
+    padding: 8px 12px;
+    border-radius: 8px;
+    color: white;
+    cursor: pointer;
+}
+
+.add-btn { background: #4CAF50; }
+.delete-btn { background: #cc3333; }
+.cancel { background: #777; }
+
+.item {
+    margin: 8px 0;
+    padding: 8px;
+    background: #222;
+    border-radius: 8px;
+}
+
+.selected {
+    background: #ff4444;
+}
+
+textarea {
+    width: 100%;
+    height: 100px;
+    background: #222;
+    color: white;
+    border: none;
+    padding: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="topbar">
+    <button class="back-btn" onclick="goBack()">← Back</button>
+    <div id="actions"></div>
+</div>
+
+<h2 contenteditable id="name"></h2>
+
+<h3>Checklist</h3>
+<div id="list"></div>
+
+<h3>Details</h3>
+<textarea id="notes"></textarea>
+
+<script>
+let client;
+let deleteMode = false;
+let selectedItems = [];
+
+const id = new URLSearchParams(window.location.search).get("id");
+
+async function load() {
+    const res = await fetch("/api/clients");
+    const data = await res.json();
+
+    client = data.clients.find(c => c.id == id);
+
+    if (!client) {
+        alert("Client not found");
+        return;
+    }
+
+    document.getElementById("name").innerText = client.name;
+    document.getElementById("notes").value = client.notes;
+
+    render();
+}
+
+function render() {
+    renderActions();
+    renderList();
+}
+
+function renderActions() {
+    const a = document.getElementById("actions");
+
+    if (deleteMode) {
+        a.innerHTML = `
+            <div class="actions">
+                <button class="add-btn" onclick="addItem()">+ Add</button>
+                <button class="delete-btn" onclick="deleteSelectedItems()">Delete Selected</button>
+                <button class="cancel" onclick="cancelDelete()">Cancel</button>
+            </div>
+        `;
+    } else {
+        a.innerHTML = `
+            <div class="actions">
+                <button class="add-btn" onclick="addItem()">+ Add</button>
+                <button class="delete-btn" onclick="toggleDeleteMode()">Delete</button>
+            </div>
+        `;
+    }
+}
+
+function renderList() {
+    const div = document.getElementById("list");
+    div.innerHTML = "";
+
+    client.checklist.forEach((item, i) => {
+        const selected = selectedItems.includes(i);
+
+        div.innerHTML += `
+            <div class="item ${selected ? 'selected' : ''}"
+                onclick="${deleteMode ? `selectItem(${i})` : ''}">
+                
+                <input type="checkbox" ${item.done ? "checked":""}
+                    onchange="toggle(${i})">
+
+                <span contenteditable oninput="edit(${i}, this.innerText)">
+                    ${item.text}
+                </span>
+            </div>
+        `;
+    });
+}
+
+async function save() {
+    await fetch("/api/clients/" + client.id, {
+        method: "PUT",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify(client)
+    });
+}
+
+function updateName(val) {
+    client.name = val;
+    save();
+}
+
+document.getElementById("name").addEventListener("input", e => {
+    updateName(e.target.innerText);
+});
+
+function addItem() {
+    client.checklist.push({text:"New item", done:false});
+    save();
+    renderList();
+}
+
+function edit(i, val) {
+    client.checklist[i].text = val;
+    save();
+}
+
+function toggle(i) {
+    client.checklist[i].done = !client.checklist[i].done;
+    save();
+}
+
+function selectItem(i) {
+    if (selectedItems.includes(i)) {
+        selectedItems = selectedItems.filter(x => x !== i);
+    } else {
+        selectedItems.push(i);
+    }
+    renderList();
+}
+
+function toggleDeleteMode() {
+    deleteMode = true;
+    selectedItems = [];
+    render();
+}
+
+function cancelDelete() {
+    deleteMode = false;
+    selectedItems = [];
+    render();
+}
+
+async function deleteSelectedItems() {
+    if (!confirm("Delete selected items?")) return;
+
+    client.checklist = client.checklist.filter((_, i) => !selectedItems.includes(i));
+
+    selectedItems = [];
+    deleteMode = false;
+
+    await save();
+    render();
+}
+
+document.getElementById("notes").addEventListener("input", e => {
+    client.notes = e.target.value;
+    save();
+});
+
+function goBack() {
+    window.location.href = "/";
+}
+
+load();
+</script>
+
+</body>
+</html>

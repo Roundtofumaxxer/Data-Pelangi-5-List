@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px;
+}
+.selected {
+    background: #ff4444 !important;
+}
+.cancel {
+    background: #aa3333;
+}
+
+.title {
+    flex: 1;
+    text-align: center;
+    font-size: 40px;
+    font-weight: bold;
+}
+body {
+    margin: 0;
+    font-family: Arial;
+    background: #111;
+    color: white;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    padding: 15px;
+}
+
+#clients {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px;
+}
+
+.client {
+    background: #222;
+    padding: 10px 20px;
+    border-radius: 20px;
+    cursor: pointer;
+}
+
+.client:hover {
+    background: #333;
+}
+
+button {
+    background: #4CAF50;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 10px;
+    color: white;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="topbar">
+    <div></div>
+    <h1 class="title">Pelangi 5 Customer</h1>
+    <div id="actions"></div>
+</div>
+
+<div id="clients"></div>
+
+<script>
+let deleteMode = false;
+let selected = [];
+let clients = [];
+
+async function load() {
+    const res = await fetch("/api/clients");
+    const data = await res.json();
+    clients = data.clients;
+    render();
+}
+
+function render() {
+renderActions();
+    const div = document.getElementById("clients");
+    div.innerHTML = "";
+
+    clients.forEach(c => {
+        const isSelected = selected.includes(c.id);
+
+        div.innerHTML += `
+            <div class="client ${isSelected ? 'selected' : ''}"
+                onclick="${deleteMode ? `selectClient(${c.id})` : `openClient(${c.id})`}">
+                ${c.name}
+            </div>
+        `;
+    });
+
+    // show delete button if in delete mode
+    if (deleteMode) {
+        div.innerHTML += `
+            <button onclick="deleteSelected()" style="margin-top:20px;">
+                Delete Selected
+            </button>
+        `;
+    }
+}
+function cancelDelete() {
+    deleteMode = false;
+    selected = [];
+    render();
+}
+function renderActions() {
+    const actions = document.getElementById("actions");
+
+    if (deleteMode) {
+        actions.innerHTML = `
+            <button onclick="deleteSelected()">Delete Selected</button>
+            <button class="cancel" onclick="cancelDelete()">Cancel</button>
+        `;
+    } else {
+        actions.innerHTML = `
+            <button onclick="toggleDeleteMode()">Delete</button>
+            <button onclick="addClient()">+ Add</button>
+        `;
+    }
+}
+function toggleDeleteMode() {
+    deleteMode = !deleteMode;
+    selected = [];
+    render();
+}
+
+function selectClient(id) {
+    if (selected.includes(id)) {
+        selected = selected.filter(x => x !== id);
+    } else {
+        selected.push(id);
+    }
+    render();
+}
+
+async function deleteSelected() {
+    if (!confirm("Delete selected clients?")) return;
+
+    for (let id of selected) {
+        await fetch("/api/clients/" + id, {
+            method: "DELETE"
+        });
+    }
+
+    deleteMode = false;
+    selected = [];
+    load();
+}
+function openClient(id) {
+    window.location.href = "client.html?id=" + id;
+}
+
+async function addClient() {
+    await fetch("/api/clients", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({name:"New Client"})
+    });
+    load();
+}
+
+load();
+</script>
+
+</body>
+</html>
